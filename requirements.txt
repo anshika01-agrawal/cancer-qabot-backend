@@ -18,6 +18,10 @@ huggingface-hub==0.19.4
 # Testing
 requests==2.31.0
 
+# Selenium scraping for doctor discovery
+selenium==4.29.0
+webdriver-manager==4.0.2
+
 # NLP (Optional - for future advanced features)
 # transformers==4.35.2
 # sentence-transformers==2.2.2

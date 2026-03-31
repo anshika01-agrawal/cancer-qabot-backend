@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login / Sign Up - MediCare AI</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * {
             margin: 0;
@@ -318,7 +319,7 @@
                     </div>
 
                     <div class="social-login">
-                        <button type="button" class="social-btn">
+                        <button type="button" class="social-btn" id="googleLoginBtn">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -394,7 +395,7 @@
                     </div>
 
                     <div class="social-login">
-                        <button type="button" class="social-btn">
+                        <button type="button" class="social-btn" id="googleSignupBtn">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -438,24 +439,165 @@
             showSignup();
         }
 
+        let supabaseClient = null;
+        let authRedirectTo = `${window.location.origin}/auth`;
+        let supabaseInitInFlight = null;
+
+        function setCurrentUser(user) {
+            localStorage.setItem('medicareCurrentUser', JSON.stringify(user));
+        }
+
+        function clearCurrentUser() {
+            localStorage.removeItem('medicareCurrentUser');
+        }
+
+        function mapSupabaseUserToProfile(user) {
+            const meta = user.user_metadata || {};
+            const firstName = meta.first_name || '';
+            const lastName = meta.last_name || '';
+            const fullName = (meta.full_name || `${firstName} ${lastName}` || user.email || 'User').trim();
+
+            return {
+                firstName,
+                lastName,
+                fullName,
+                email: user.email || '',
+                phone: meta.phone || '',
+                age: meta.age || '',
+                gender: meta.gender || ''
+            };
+        }
+
+        async function loadSupabaseClient() {
+            if (supabaseClient) {
+                return supabaseClient;
+            }
+
+            if (supabaseInitInFlight) {
+                return supabaseInitInFlight;
+            }
+
+            supabaseInitInFlight = (async () => {
+            try {
+                const response = await fetch('/auth/config');
+
+                if (!response.ok) {
+                    throw new Error(`/auth/config request failed with status ${response.status}`);
+                }
+
+                const cfg = await response.json();
+
+                if (!cfg.supabase_url || !cfg.supabase_key) {
+                    alert('Supabase config is missing. Please check SUPABASE_URL and SUPABASE publishable key in .env file.');
+                    return null;
+                }
+
+                authRedirectTo = cfg.redirect_to || authRedirectTo;
+                supabaseClient = window.supabase.createClient(cfg.supabase_url, cfg.supabase_key);
+                return supabaseClient;
+            } catch (error) {
+                console.error('Supabase config load failed:', error);
+                alert(`Unable to load authentication config (${error.message}). If you just updated code, restart backend server and retry.`);
+                return null;
+            } finally {
+                supabaseInitInFlight = null;
+            }
+            })();
+
+            return supabaseInitInFlight;
+        }
+
+        async function ensureSupabaseClient() {
+            if (supabaseClient) {
+                return supabaseClient;
+            }
+
+            const client = await loadSupabaseClient();
+            return client;
+        }
+
+        async function hydrateSessionUser() {
+            if (!supabaseClient) return;
+
+            const { data, error } = await supabaseClient.auth.getUser();
+            if (error) {
+                console.error('Unable to fetch current user:', error);
+                clearCurrentUser();
+                return;
+            }
+
+            if (data && data.user) {
+                setCurrentUser(mapSupabaseUserToProfile(data.user));
+                if (window.location.search.includes('code=')) {
+                    window.location.href = '/dashboard';
+                }
+            }
+        }
+
+        async function signInWithGoogle() {
+            const client = await ensureSupabaseClient();
+            if (!client) {
+                return;
+            }
+
+            const { error } = await client.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: authRedirectTo
+                }
+            });
+
+            if (error) {
+                alert(error.message || 'Google sign-in failed.');
+            }
+        }
+
         // Login form submission
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+
+            const client = await ensureSupabaseClient();
+            if (!client) {
+                return;
+            }
             
-            const email = document.getElementById('loginEmail').value;
+            const email = document.getElementById('loginEmail').value.trim();
             const password = document.getElementById('loginPassword').value;
             
-            // For now, just redirect to dashboard
-            // In production, this would authenticate with backend
-            if (email && password) {
-                window.location.href = '/dashboard';
+            if (!email || !password) {
+                return;
             }
+
+            const { data, error } = await client.auth.signInWithPassword({
+                email,
+                password
+            });
+
+            if (error || !data.user) {
+                alert(error?.message || 'Invalid email or password. Please try again.');
+                return;
+            }
+
+            setCurrentUser(mapSupabaseUserToProfile(data.user));
+
+            window.location.href = '/dashboard';
         });
 
         // Signup form submission
-        document.getElementById('signupForm').addEventListener('submit', function(e) {
+        document.getElementById('signupForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+
+            const client = await ensureSupabaseClient();
+            if (!client) {
+                return;
+            }
             
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const age = document.getElementById('age').value;
+            const gender = document.getElementById('gender').value;
             const password = document.getElementById('signupPassword').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
             
@@ -463,10 +605,49 @@
                 alert('Passwords do not match!');
                 return;
             }
+
+            const { data, error } = await client.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: {
+                        first_name: firstName,
+                        last_name: lastName,
+                        full_name: `${firstName} ${lastName}`.trim(),
+                        phone,
+                        age,
+                        gender
+                    },
+                    emailRedirectTo: authRedirectTo
+                }
+            });
+
+            if (error) {
+                alert(error.message || 'Sign up failed. Please try again.');
+                return;
+            }
+
+            if (data.user) {
+                setCurrentUser(mapSupabaseUserToProfile(data.user));
+            }
+
+            if (!data.session) {
+                alert('Account created. Please verify your email, then login.');
+                showLogin();
+                document.getElementById('loginEmail').value = email;
+                return;
+            }
             
-            // For now, just redirect to dashboard
-            // In production, this would create account via backend
             window.location.href = '/dashboard';
+        });
+
+        document.getElementById('googleLoginBtn').addEventListener('click', signInWithGoogle);
+        document.getElementById('googleSignupBtn').addEventListener('click', signInWithGoogle);
+
+        loadSupabaseClient().then(client => {
+            if (client) {
+                hydrateSessionUser();
+            }
         });
     </script>
 </body>

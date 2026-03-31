@@ -3,9 +3,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 import os
+from config import Config
 from ml_model.symptom_checker import SymptomChecker
 from ml_model.knowledge_base import MedicalKnowledgeBase
 from ml_model.ai_chatbot import get_chatbot
+from ml_model.doctor_scraper import get_doctor_scraper
 
 app = FastAPI()
 
@@ -40,16 +42,23 @@ async def load_models():
     
     try:
         ai_chatbot = get_chatbot()
-        print("✓ AI Chatbot initialized (Hugging Face)")
+        print("✓ AI Chatbot initialized (OpenRouter/Gemini)")
     except Exception as e:
         print(f"⚠ AI Chatbot not available: {e}")
-        print("  Add HUGGINGFACE_API_KEY to .env file")
+        print("  Add OPENROUTER_API_KEY (recommended) or GOOGLE_API_KEY to .env file")
 
 class SymptomsRequest(BaseModel):
     symptoms: str
 
 class ChatRequest(BaseModel):
     query: str
+
+
+class DoctorSearchRequest(BaseModel):
+    symptoms: str = ""
+    specialty: str = ""
+    location: str = ""
+    limit: int = 8
 
 # Serve landing page as root
 @app.get("/")
@@ -71,6 +80,15 @@ async def signup():
 @app.get("/auth")
 async def auth():
     return FileResponse("static/auth.html")
+
+@app.get("/auth/config")
+async def auth_config(request: Request):
+    """Return frontend-safe authentication config for Supabase."""
+    return JSONResponse({
+        "supabase_url": Config.SUPABASE_URL,
+        "supabase_key": Config.supabase_publishable_key(),
+        "redirect_to": str(request.base_url).rstrip('/') + "/auth"
+    })
 
 # Legacy endpoint
 @app.get("/ask")
@@ -129,8 +147,8 @@ async def chat(request: ChatRequest):
             return JSONResponse({
                 "response": result['response'],
                 "source": "ai",
-                "model": result.get('model', 'huggingface'),
-                "powered_by": "Hugging Face"
+                "model": result.get('model', 'unknown-model'),
+                "powered_by": result.get('powered_by', 'AI')
             })
         except Exception as e:
             print(f"AI chat failed, falling back to knowledge base: {e}")
@@ -172,6 +190,32 @@ async def chat(request: ChatRequest):
         return JSONResponse({
             "error": "Chat failed",
             "message": str(e)
+        }, status_code=500)
+
+
+@app.post("/doctors/search")
+async def search_doctors(request: DoctorSearchRequest):
+    """Search real doctors/hospitals using Selenium-powered web scraping."""
+    try:
+        scraper = get_doctor_scraper()
+        result = scraper.search(
+            symptoms=request.symptoms,
+            specialty=request.specialty,
+            location=request.location,
+            limit=max(3, min(request.limit, 12)),
+        )
+
+        return JSONResponse({
+            "status": "ok",
+            "resolved_specialty": result["resolved_specialty"],
+            "doctors": result["doctors"],
+            "hospitals": result["hospitals"],
+            "note": "Results are scraped from web listings. Verify credentials on official portals before booking."
+        })
+    except Exception as exc:
+        return JSONResponse({
+            "status": "error",
+            "message": str(exc)
         }, status_code=500)
 
 # Correct entry point for Railway
