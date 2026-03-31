@@ -31,9 +31,9 @@
                     </svg>
                     <span class="badge">3</span>
                 </button>
-                <div class="user-menu">
-                    <img src="https://ui-avatars.com/api/?name=User&background=667eea&color=fff" alt="User">
-                    <span>User</span>
+                <div class="user-menu" onclick="showSection('profile', event)">
+                    <img id="topUserAvatar" src="https://ui-avatars.com/api/?name=User&background=667eea&color=fff" alt="User">
+                    <span id="topUserName">User</span>
                 </div>
             </div>
         </div>
@@ -44,6 +44,12 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-menu">
+                <a href="#profile" class="menu-item" onclick="showSection('profile', event)">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    <span>Profile</span>
+                </a>
                 <a href="#chatbot" class="menu-item active" onclick="showSection('chatbot', event)">
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
@@ -106,6 +112,39 @@
 
         <!-- Main Content -->
         <main class="main-content">
+            <!-- Profile Section -->
+            <section id="profile-section" class="content-section">
+                <div class="section-header">
+                    <h1>Your Profile</h1>
+                    <p>Registered account details linked to your dashboard</p>
+                </div>
+
+                <div class="profile-card">
+                    <div class="profile-card-header">
+                        <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=667eea&color=fff&size=96" alt="Profile Avatar">
+                        <div>
+                            <h2 id="profileName">User</h2>
+                            <p id="profileEmail">-</p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details-grid">
+                        <div class="profile-detail-item">
+                            <span class="profile-label">Phone</span>
+                            <p id="profilePhone">-</p>
+                        </div>
+                        <div class="profile-detail-item">
+                            <span class="profile-label">Age</span>
+                            <p id="profileAge">-</p>
+                        </div>
+                        <div class="profile-detail-item">
+                            <span class="profile-label">Gender</span>
+                            <p id="profileGender">-</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- Chatbot Section -->
             <section id="chatbot-section" class="content-section active">
                 <div class="section-header">
@@ -288,14 +327,35 @@
                     <h1>Recommended Medicines</h1>
                     <p>Safe and effective medications for your condition</p>
                 </div>
+                <div class="medicine-toolbar">
+                    <div class="medicine-toolbar-left">
+                        <h3>Basic Medicine Guide</h3>
+                        <p>Choose a symptom to quickly view relevant options</p>
+                    </div>
+                    <div class="medicine-filter-panel">
+                        <label for="medicineSymptomFilter">Filter By Symptom</label>
+                        <select id="medicineSymptomFilter">
+                            <option value="all">All Symptoms</option>
+                            <option value="fever">Fever</option>
+                            <option value="cough">Cough</option>
+                            <option value="headache">Headache</option>
+                            <option value="constipation">Constipation</option>
+                            <option value="cold">Cold</option>
+                            <option value="acidity">Acidity</option>
+                            <option value="body-pain">Body Pain</option>
+                            <option value="sore-throat">Sore Throat</option>
+                            <option value="allergy">Allergy</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="warning-box" style="margin-bottom: 24px;">
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
-                    <p>⚠️ <strong>Important:</strong> Never self-medicate. Always consult a healthcare professional before taking any medication.</p>
+                    <p><strong>Important:</strong> This list is for basic guidance only. Do not self-medicate for severe symptoms.</p>
                 </div>
-                <div class="medicines-grid">
-                    <div class="medicine-card">
+                <div class="medicines-grid" id="medicinesGrid">
+                    <div class="medicine-card" data-symptoms="fever,headache,body-pain,cold">
                         <div class="medicine-header">
                             <div class="medicine-icon">
                                 <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
@@ -324,7 +384,152 @@
                         </div>
                     </div>
 
-                    <div class="medicine-card">
+                    <div class="medicine-card" data-symptoms="cough,cold,sore-throat">
+                        <div class="medicine-header">
+                            <div class="medicine-icon">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Dextromethorphan Syrup</h3>
+                                <span class="medicine-type">Dry Cough Relief</span>
+                            </div>
+                        </div>
+                        <div class="medicine-body">
+                            <div class="medicine-info">
+                                <p><strong>Dosage:</strong> 10 ml twice daily</p>
+                                <p><strong>Duration:</strong> 3-5 days</p>
+                                <p><strong>Timing:</strong> After food</p>
+                            </div>
+                            <div class="medicine-instructions">
+                                <h4>Instructions:</h4>
+                                <ul>
+                                    <li>Use measuring cup for exact dose</li>
+                                    <li>Do not combine with alcohol</li>
+                                    <li>See doctor if cough lasts over 1 week</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="medicine-card" data-symptoms="cold,cough,sore-throat">
+                        <div class="medicine-header">
+                            <div class="medicine-icon">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Cetirizine 10mg</h3>
+                                <span class="medicine-type">Cold & Allergy</span>
+                            </div>
+                        </div>
+                        <div class="medicine-body">
+                            <div class="medicine-info">
+                                <p><strong>Dosage:</strong> 1 tablet daily</p>
+                                <p><strong>Duration:</strong> 3-5 days</p>
+                                <p><strong>Timing:</strong> Preferably night</p>
+                            </div>
+                            <div class="medicine-instructions">
+                                <h4>Instructions:</h4>
+                                <ul>
+                                    <li>May cause mild sleepiness</li>
+                                    <li>Avoid driving if drowsy</li>
+                                    <li>Use only as needed</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="medicine-card" data-symptoms="constipation">
+                        <div class="medicine-header">
+                            <div class="medicine-icon">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Lactulose Syrup</h3>
+                                <span class="medicine-type">Constipation Relief</span>
+                            </div>
+                        </div>
+                        <div class="medicine-body">
+                            <div class="medicine-info">
+                                <p><strong>Dosage:</strong> 15 ml at bedtime</p>
+                                <p><strong>Duration:</strong> 2-3 days or as advised</p>
+                                <p><strong>Timing:</strong> Night</p>
+                            </div>
+                            <div class="medicine-instructions">
+                                <h4>Instructions:</h4>
+                                <ul>
+                                    <li>Drink plenty of water</li>
+                                    <li>Increase fiber in diet</li>
+                                    <li>Consult doctor if no relief in 3 days</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="medicine-card" data-symptoms="acidity">
+                        <div class="medicine-header">
+                            <div class="medicine-icon">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Pantoprazole 40mg</h3>
+                                <span class="medicine-type">Acidity & Heartburn</span>
+                            </div>
+                        </div>
+                        <div class="medicine-body">
+                            <div class="medicine-info">
+                                <p><strong>Dosage:</strong> 1 tablet daily</p>
+                                <p><strong>Duration:</strong> 5-7 days</p>
+                                <p><strong>Timing:</strong> 30 mins before breakfast</p>
+                            </div>
+                            <div class="medicine-instructions">
+                                <h4>Instructions:</h4>
+                                <ul>
+                                    <li>Take on empty stomach</li>
+                                    <li>Avoid spicy and oily food</li>
+                                    <li>Do not lie down right after meals</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="medicine-card" data-symptoms="headache,body-pain,fever">
+                        <div class="medicine-header">
+                            <div class="medicine-icon">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3>Ibuprofen 400mg</h3>
+                                <span class="medicine-type">Pain & Inflammation</span>
+                            </div>
+                        </div>
+                        <div class="medicine-body">
+                            <div class="medicine-info">
+                                <p><strong>Dosage:</strong> 1 tablet when needed</p>
+                                <p><strong>Duration:</strong> Max 3 days without consultation</p>
+                                <p><strong>Timing:</strong> After food</p>
+                            </div>
+                            <div class="medicine-instructions">
+                                <h4>Instructions:</h4>
+                                <ul>
+                                    <li>Avoid if you have gastric ulcers</li>
+                                    <li>Do not mix with other painkillers</li>
+                                    <li>Consult doctor for kidney issues</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="medicine-card" data-symptoms="fever,weakness">
                         <div class="medicine-header">
                             <div class="medicine-icon">
                                 <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
@@ -353,7 +558,7 @@
                         </div>
                     </div>
 
-                    <div class="medicine-card">
+                    <div class="medicine-card" data-symptoms="weakness,recovery">
                         <div class="medicine-header">
                             <div class="medicine-icon">
                                 <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
@@ -382,6 +587,12 @@
                         </div>
                     </div>
                 </div>
+                <div class="warning-box warning-box-danger" style="margin-top: 24px;">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <p><strong>Warning:</strong> Before taking any serious medicine action, always ask a prescribed/qualified doctor first.</p>
+                </div>
             </section>
 
             <!-- Doctors Section -->
@@ -391,40 +602,17 @@
                     <p>Connect with qualified healthcare professionals</p>
                 </div>
                 <div class="search-box">
-                    <input type="text" placeholder="Search by specialty, name, or location...">
-                    <button class="btn-primary">Search</button>
+                    <input type="text" id="doctorSymptoms" placeholder="Enter symptoms (e.g., chest pain, cough)">
+                    <input type="text" id="doctorSpecialty" placeholder="Specialty (optional)">
+                    <input type="text" id="doctorSearch" placeholder="Location (e.g., Mumbai)">
+                    <button class="btn-primary" id="doctorSearchBtn">Search</button>
                 </div>
-                <div class="doctors-grid">
-                    <div class="doctor-card">
-                        <img src="https://ui-avatars.com/api/?name=Dr+Sarah+Johnson&background=667eea&color=fff&size=80" alt="Doctor">
-                        <h3>Dr. Sarah Johnson</h3>
-                        <p class="specialty">Oncologist</p>
-                        <p class="experience">15 years experience</p>
-                        <div class="rating">
-                            ⭐⭐⭐⭐⭐ <span>4.9 (120 reviews)</span>
-                        </div>
-                        <button class="btn-secondary">Book Appointment</button>
-                    </div>
-                    <div class="doctor-card">
-                        <img src="https://ui-avatars.com/api/?name=Dr+Michael+Chen&background=10b981&color=fff&size=80" alt="Doctor">
-                        <h3>Dr. Michael Chen</h3>
-                        <p class="specialty">General Physician</p>
-                        <p class="experience">12 years experience</p>
-                        <div class="rating">
-                            ⭐⭐⭐⭐⭐ <span>4.8 (95 reviews)</span>
-                        </div>
-                        <button class="btn-secondary">Book Appointment</button>
-                    </div>
-                    <div class="doctor-card">
-                        <img src="https://ui-avatars.com/api/?name=Dr+Emily+Brown&background=f59e0b&color=fff&size=80" alt="Doctor">
-                        <h3>Dr. Emily Brown</h3>
-                        <p class="specialty">Cardiologist</p>
-                        <p class="experience">18 years experience</p>
-                        <div class="rating">
-                            ⭐⭐⭐⭐⭐ <span>5.0 (150 reviews)</span>
-                        </div>
-                        <button class="btn-secondary">Book Appointment</button>
-                    </div>
+                <p id="doctorSearchMeta" class="doctor-search-meta">Search doctors by symptoms and location to fetch live listings.</p>
+                <div class="doctors-grid" id="doctorsGrid"></div>
+
+                <div class="hospitals-from-search" id="hospitalsFromSearchWrap">
+                    <h3>Nearby Hospitals From Live Search</h3>
+                    <div id="hospitalsFromSearchList"></div>
                 </div>
             </section>
 
